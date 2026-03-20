@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">网络模拟器</string>
+    <string name="start_simulate">开始模拟</string>
+    <string name="stop_simulate">停止模拟</string>
+    <string name="config_settings">配置设置</string>
+    <string name="view_logs">查看日志</string>
+    <string name="clear_logs">清除日志</string>
+    <string name="delay_ms">延迟(ms)</string>
+    <string name="packet_loss">丢包率(%)</string>
+    <string name="bandwidth_limit">带宽限制(KB/s)</string>
+    <string name="jitter_ms">抖动(ms)</string>
+    <string name="save_config">保存配置</string>
+    <string name="reset_config">重置</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_running">运行中</string>
+    <string name="vpn_permission_required">需要VPN权限</string>
+    <string name="grant_permission">授予权限</string>
+</resources>
