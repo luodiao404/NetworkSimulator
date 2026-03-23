@@ -1,6 +1,7 @@
 package com.sake.net;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -22,12 +23,15 @@ public class ConfigActivity extends AppCompatActivity {
     private TextView tvJitterValue;
     private TextView tvPacketLossValue;
     private TextView tvBandwidthValue;
+    private TextView tvProxyInfo;
 
     private Button btnSave;
     private Button btnReset;
     private Button btn2g;
     private Button btn3g;
     private Button btn4g;
+    private Button btnVpnMode;
+    private Button btnProxyMode;
 
     private NetworkConfig config;
 
@@ -51,12 +55,15 @@ public class ConfigActivity extends AppCompatActivity {
         tvJitterValue = findViewById(R.id.tv_jitter_value);
         tvPacketLossValue = findViewById(R.id.tv_packet_loss_value);
         tvBandwidthValue = findViewById(R.id.tv_bandwidth_value);
+        tvProxyInfo = findViewById(R.id.tv_proxy_info);
 
         btnSave = findViewById(R.id.btn_save);
         btnReset = findViewById(R.id.btn_reset);
         btn2g = findViewById(R.id.btn_2g);
         btn3g = findViewById(R.id.btn_3g);
         btn4g = findViewById(R.id.btn_4g);
+        btnVpnMode = findViewById(R.id.btn_vpn_mode);
+        btnProxyMode = findViewById(R.id.btn_proxy_mode);
     }
 
     private void loadConfig() {
@@ -68,6 +75,7 @@ public class ConfigActivity extends AppCompatActivity {
         seekbarBandwidth.setProgress(config.getBandwidthKbps() / BANDWIDTH_FACTOR);
 
         updateValueLabels();
+        updateModeUI();
     }
 
     private void setupListeners() {
@@ -124,6 +132,29 @@ public class ConfigActivity extends AppCompatActivity {
         btn2g.setOnClickListener(v -> applyPreset("2G"));
         btn3g.setOnClickListener(v -> applyPreset("3G"));
         btn4g.setOnClickListener(v -> applyPreset("4G"));
+
+        btnVpnMode.setOnClickListener(v -> {
+            config.setMode(NetworkConfig.MODE_VPN);
+            updateModeUI();
+        });
+
+        btnProxyMode.setOnClickListener(v -> {
+            config.setMode(NetworkConfig.MODE_PROXY);
+            updateModeUI();
+        });
+    }
+
+    private void updateModeUI() {
+        if (config.isVpnMode()) {
+            btnVpnMode.setBackgroundTintList(getResources().getColorStateList(R.color.purple_500));
+            btnProxyMode.setBackgroundTintList(getResources().getColorStateList(R.color.gray));
+            tvProxyInfo.setVisibility(View.GONE);
+        } else {
+            btnVpnMode.setBackgroundTintList(getResources().getColorStateList(R.color.gray));
+            btnProxyMode.setBackgroundTintList(getResources().getColorStateList(R.color.purple_500));
+            tvProxyInfo.setVisibility(View.VISIBLE);
+            tvProxyInfo.setText("代理地址: 127.0.0.1:" + config.getProxyPort() + "\n请在系统设置中配置HTTP代理");
+        }
     }
 
     private void applyPreset(String type) {
@@ -194,6 +225,7 @@ public class ConfigActivity extends AppCompatActivity {
         config.save(this);
 
         updateValueLabels();
+        updateModeUI();
         Toast.makeText(this, "配置已重置", Toast.LENGTH_SHORT).show();
     }
 }

@@ -1,12 +1,14 @@
 package com.sake.net;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,7 +34,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> vpnPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == Activity.RESULT_OK) {
-                    startVpnService();
+                    startService();
                 } else {
                     Toast.makeText(this, "需要VPN权限才能进行网络模拟", Toast.LENGTH_SHORT).show();
                 }
@@ -74,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        btnToggle.setOnClickListener(v -> toggleVpn());
+        btnToggle.setOnClickListener(v -> toggleService());
 
         btnConfig.setOnClickListener(v -> {
             Intent intent = new Intent(this, ConfigActivity.class);
@@ -89,37 +91,70 @@ public class MainActivity extends AppCompatActivity {
         btnFloating.setOnClickListener(v -> toggleFloatingWindow());
     }
 
-    private void toggleVpn() {
+    private void toggleService() {
         if (isRunning) {
-            stopVpnService();
+            stopService();
         } else {
-            checkVpnPermission();
+            startService();
         }
     }
 
-    private void checkVpnPermission() {
+    private void startService() {
+        if (config.isVpnMode()) {
+            startVpnService();
+        } else {
+            startProxyService();
+        }
+    }
+
+    private void stopService() {
+        if (config.isVpnMode()) {
+            Intent intent = new Intent(this, NetworkSimulatorVpnService.class);
+            stopService(intent);
+        } else {
+            Intent intent = new Intent(this, ProxyServerService.class);
+            stopService(intent);
+        }
+        isRunning = false;
+        updateUI();
+        Toast.makeText(this, "弱网模拟已停止", Toast.LENGTH_SHORT).show();
+    }
+
+    private void startVpnService() {
         Intent intent = VpnService.prepare(this);
         if (intent != null) {
             vpnPermissionLauncher.launch(intent);
         } else {
-            startVpnService();
+            Intent serviceIntent = new Intent(this, NetworkSimulatorVpnService.class);
+            startService(serviceIntent);
+            isRunning = true;
+            updateUI();
+            Toast.makeText(this, "VPN弱网模拟已启动", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void startVpnService() {
-        Intent intent = new Intent(this, NetworkSimulatorVpnService.class);
-        startService(intent);
+    private void startProxyService() {
+        Intent intent = new Intent(this, ProxyServerService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
         isRunning = true;
         updateUI();
-        Toast.makeText(this, "弱网模拟已启动", Toast.LENGTH_SHORT).show();
+
+        String proxyInfo = "代理已启动: 127.0.0.1:" + config.getProxyPort();
+        Toast.makeText(this, proxyInfo, Toast.LENGTH_LONG).show();
+
+        copyProxyAddress();
     }
 
-    private void stopVpnService() {
-        Intent intent = new Intent(this, NetworkSimulatorVpnService.class);
-        stopService(intent);
-        isRunning = false;
-        updateUI();
-        Toast.makeText(this, "弱网模拟已停止", Toast.LENGTH_SHORT).show();
+    private void copyProxyAddress() {
+        String address = "127.0.0.1:" + config.getProxyPort();
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = ClipData.newPlainText("代理地址", address);
+        clipboard.setPrimaryClip(clip);
+        Toast.makeText(this, "代理地址已复制到剪贴板", Toast.LENGTH_SHORT).show();
     }
 
     private void toggleFloatingWindow() {
@@ -163,7 +198,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateUI() {
         if (isRunning) {
-            tvStatus.setText(R.string.status_running);
+            tvStatus.setText(config.getModeName() + "运行中");
             tvStatus.setTextColor(getResources().getColor(R.color.green));
             btnToggle.setText(R.string.stop_simulate);
             btnToggle.setBackgroundTintList(getResources().getColorStateList(R.color.red));
